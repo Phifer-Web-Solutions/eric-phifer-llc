@@ -49,6 +49,11 @@ const routes = [
     component: Work,
   },
   {
+    path: '/work/:slug',
+    name: 'ProjectDetailBySlug',
+    component: () => import('@/pages/ProjectDetail.vue'),
+  },
+  {
     path: '/services',
     name: 'Services',
     component: Services,

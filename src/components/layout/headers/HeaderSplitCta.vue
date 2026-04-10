@@ -1,13 +1,11 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { RouterLink } from 'vue-router';
-import { Menu, X, Sun, Moon } from 'lucide-vue-next';
+import { Menu, X } from 'lucide-vue-next';
 import { useSiteStore } from '@/stores/useSiteStore';
 import SmartLink from '@/components/ui/SmartLink.vue';
-import { useTheme } from '@/composables/useTheme';
 
 const site = useSiteStore();
-const { theme, toggle } = useTheme();
 const mobileOpen = ref(false);
 </script>
 
@@ -52,15 +50,6 @@ const mobileOpen = ref(false);
         >
           {{ site.ctaLabel }}
         </SmartLink>
-
-        <button
-          class="site-header__theme-toggle"
-          :aria-label="`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`"
-          @click="toggle"
-        >
-          <Sun v-if="theme === 'dark'" :size="20" />
-          <Moon v-else :size="20" />
-        </button>
 
         <button
           class="site-header__hamburger"
@@ -112,6 +101,8 @@ const mobileOpen = ref(false);
   height: 2rem;
   width: auto;
   object-fit: contain;
+  filter: var(--logo-filter, none);
+  transition: filter 0.2s ease;
 }
 
 .site-header__nav {
@@ -158,22 +149,6 @@ const mobileOpen = ref(false);
 
 .site-header__cta--mobile {
   display: none;
-}
-
-.site-header__theme-toggle {
-  background: none;
-  border: none;
-  cursor: pointer;
-  color: var(--color-text);
-  padding: 0.375rem;
-  border-radius: var(--border-radius);
-  transition: background-color 0.2s ease;
-  display: flex;
-  align-items: center;
-}
-
-.site-header__theme-toggle:hover {
-  background-color: var(--color-border);
 }
 
 .site-header__hamburger {

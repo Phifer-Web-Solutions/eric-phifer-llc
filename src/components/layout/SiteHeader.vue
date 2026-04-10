@@ -1,98 +1,95 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, onMounted, onUnmounted } from 'vue';
 import { RouterLink } from 'vue-router';
-import { Menu, X, Sun, Moon } from 'lucide-vue-next';
-import { useSiteStore } from '@/stores/useSiteStore';
-import SmartLink from '@/components/ui/SmartLink.vue';
-import { useTheme } from '@/composables/useTheme';
+import { Menu, X } from 'lucide-vue-next';
 
-const site = useSiteStore();
-const { theme, toggle } = useTheme();
 const mobileOpen = ref(false);
+const scrolled = ref(false);
 
-const currentLogo = computed(() => {
-  if (theme.value === 'dark' && site.darkLogo) return site.darkLogo;
-  return site.logo;
-});
+const navLinks = [
+  { label: 'Home', to: '/' },
+  { label: 'Work', to: '/work' },
+  { label: 'Services', to: '/services' },
+  { label: 'About', to: '/about' },
+  { label: 'Contact', to: '/contact' },
+];
+
+function onScroll() {
+  scrolled.value = window.scrollY > 60;
+}
+
+onMounted(() => window.addEventListener('scroll', onScroll, { passive: true }));
+onUnmounted(() => window.removeEventListener('scroll', onScroll));
 </script>
 
 <template>
-  <header class="site-header">
+  <header class="site-header" :class="{ 'site-header--scrolled': scrolled }">
     <div class="site-header__inner">
-      <!-- Left: Logo -->
       <RouterLink to="/" class="site-header__logo" @click="mobileOpen = false">
-        <img v-if="currentLogo" :src="currentLogo" :alt="site.name" class="site-header__logo-img" />
-        <span v-else>{{ site.name }}</span>
+        Eric Phifer
       </RouterLink>
 
-      <!-- Center: Nav links -->
-      <nav id="mobile-nav" class="site-header__nav" :class="{ 'site-header__nav--open': mobileOpen }">
+      <nav class="site-header__nav">
         <RouterLink
-          v-for="item in site.primaryNav"
-          :key="item.to"
-          :to="item.to"
+          v-for="link in navLinks"
+          :key="link.to"
+          :to="link.to"
           class="site-header__link"
-          @click="mobileOpen = false"
         >
-          {{ item.label }}
+          {{ link.label }}
         </RouterLink>
-
-        <!-- CTA inside mobile menu -->
-        <SmartLink
-          v-if="site.ctaLabel"
-          :to="site.ctaUrl"
-          class="site-header__cta site-header__cta--mobile"
-          @click="mobileOpen = false"
-        >
-          {{ site.ctaLabel }}
-        </SmartLink>
       </nav>
 
-      <!-- Right: CTA + theme toggle + hamburger -->
-      <div class="site-header__actions">
-        <SmartLink
-          v-if="site.ctaLabel"
-          :to="site.ctaUrl"
-          class="site-header__cta site-header__cta--desktop"
-        >
-          {{ site.ctaLabel }}
-        </SmartLink>
-
-        <button
-          class="site-header__theme-toggle"
-          :aria-label="`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`"
-          @click="toggle"
-        >
-          <Sun v-if="theme === 'dark'" :size="20" />
-          <Moon v-else :size="20" />
-        </button>
-
-        <button
-          class="site-header__hamburger"
-          :aria-label="mobileOpen ? 'Close menu' : 'Open menu'"
-          :aria-expanded="mobileOpen"
-          aria-controls="mobile-nav"
-          @click="mobileOpen = !mobileOpen"
-        >
-          <X v-if="mobileOpen" :size="24" />
-          <Menu v-else :size="24" />
-        </button>
-      </div>
+      <button
+        class="site-header__hamburger"
+        :aria-label="mobileOpen ? 'Close menu' : 'Open menu'"
+        :aria-expanded="mobileOpen"
+        @click="mobileOpen = !mobileOpen"
+      >
+        <X v-if="mobileOpen" :size="24" />
+        <Menu v-else :size="24" />
+      </button>
     </div>
+
+    <!-- Mobile overlay -->
+    <Transition name="overlay">
+      <div v-if="mobileOpen" class="site-header__overlay" @click.self="mobileOpen = false">
+        <nav class="site-header__overlay-nav">
+          <RouterLink
+            v-for="link in navLinks"
+            :key="link.to"
+            :to="link.to"
+            class="site-header__overlay-link"
+            @click="mobileOpen = false"
+          >
+            {{ link.label }}
+          </RouterLink>
+        </nav>
+      </div>
+    </Transition>
   </header>
 </template>
 
 <style scoped>
 .site-header {
-  position: sticky;
+  position: fixed;
   top: 0;
+  left: 0;
+  right: 0;
   z-index: 50;
+  background-color: transparent;
+  border-bottom: 1px solid transparent;
+  transition: background-color 300ms ease, border-color 300ms ease;
+}
+
+.site-header--scrolled {
   background-color: var(--color-surface);
-  border-bottom: 1px solid var(--color-border);
+  border-bottom-color: var(--color-border);
+  backdrop-filter: blur(12px);
 }
 
 .site-header__inner {
-  max-width: 1200px;
+  max-width: 72rem;
   margin: 0 auto;
   padding: 0 1.5rem;
   height: 4rem;
@@ -105,93 +102,36 @@ const currentLogo = computed(() => {
   font-family: var(--font-heading);
   font-size: 1.25rem;
   font-weight: 700;
-  color: var(--color-primary);
+  color: var(--color-text-primary);
+  text-decoration: none;
   flex-shrink: 0;
-  display: flex;
-  align-items: center;
 }
 
 .site-header__logo:hover {
-  color: var(--color-primary);
-}
-
-.site-header__logo-img {
-  height: 2rem;
-  width: auto;
-  object-fit: contain;
+  color: var(--color-text-primary);
 }
 
 .site-header__nav {
   display: flex;
   align-items: center;
-  gap: 1.75rem;
+  gap: 2rem;
 }
 
 .site-header__link {
-  color: var(--color-text);
-  font-size: 0.9375rem;
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
   font-weight: 500;
+  letter-spacing: 0.01em;
+  text-decoration: none;
   transition: color 0.2s ease;
 }
 
-.site-header__link:hover,
-.site-header__link.router-link-active {
+.site-header__link:hover {
+  color: var(--color-text-primary);
+}
+
+.site-header__link.router-link-exact-active {
   color: var(--color-primary);
-}
-
-.site-header__link:focus-visible {
-  outline: 3px dashed var(--color-primary);
-  outline-offset: 2px;
-  border-radius: 4px;
-}
-
-.site-header__actions {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  flex-shrink: 0;
-}
-
-.site-header__cta {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.5rem 1.25rem;
-  background-color: var(--color-primary);
-  color: var(--color-text-inverse);
-  font-size: 0.875rem;
-  font-weight: 600;
-  border-radius: var(--border-radius);
-  transition: background-color 0.2s ease;
-}
-
-.site-header__cta:hover {
-  background-color: var(--color-primary-hover, var(--color-secondary));
-  color: var(--color-text-inverse);
-}
-
-.site-header__cta--mobile {
-  display: none;
-}
-
-.site-header__theme-toggle {
-  background: none;
-  border: none;
-  cursor: pointer;
-  color: var(--color-text);
-  padding: 0.375rem;
-  border-radius: var(--border-radius);
-  transition: background-color 0.2s ease;
-  display: flex;
-  align-items: center;
-}
-
-.site-header__theme-toggle:hover {
-  background-color: var(--color-border);
-}
-
-.site-header__theme-toggle:focus-visible {
-  outline: 3px dashed var(--color-primary);
-  outline-offset: 2px;
 }
 
 .site-header__hamburger {
@@ -199,60 +139,75 @@ const currentLogo = computed(() => {
   background: none;
   border: none;
   cursor: pointer;
-  color: var(--color-text);
+  color: var(--color-text-primary);
   padding: 0.375rem;
 }
 
+.site-header__logo:focus-visible,
+.site-header__link:focus-visible,
 .site-header__hamburger:focus-visible {
   outline: 3px dashed var(--color-primary);
   outline-offset: 2px;
 }
 
-.site-header__cta:focus-visible {
-  outline: 3px dashed var(--color-primary);
-  outline-offset: 2px;
+/* ─── Mobile overlay ─── */
+.site-header__overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background-color: var(--color-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.site-header__logo:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
-  border-radius: 4px;
+.site-header__overlay-nav {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2rem;
+}
+
+.site-header__overlay-link {
+  font-family: var(--font-heading);
+  font-size: clamp(1.5rem, 5vw, 2.5rem);
+  font-weight: 700;
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.site-header__overlay-link:hover {
+  color: var(--color-text-primary);
+}
+
+.site-header__overlay-link.router-link-exact-active {
+  color: var(--color-primary);
+}
+
+.site-header__overlay-link:focus-visible {
+  outline: 3px dashed var(--color-primary);
+  outline-offset: 4px;
+}
+
+/* Overlay transition */
+.overlay-enter-active,
+.overlay-leave-active {
+  transition: opacity 0.3s ease;
+}
+
+.overlay-enter-from,
+.overlay-leave-to {
+  opacity: 0;
 }
 
 @media (max-width: 768px) {
-  .site-header__hamburger {
-    display: flex;
-  }
-
-  .site-header__cta--desktop {
-    display: none;
-  }
-
   .site-header__nav {
     display: none;
-    position: absolute;
-    top: 4rem;
-    left: 0;
-    right: 0;
-    flex-direction: column;
-    background-color: var(--color-surface);
-    border-bottom: 1px solid var(--color-border);
-    padding: 1rem 1.5rem;
-    gap: 0.5rem;
   }
 
-  .site-header__nav--open {
+  .site-header__hamburger {
     display: flex;
-  }
-
-  .site-header__cta--mobile {
-    display: inline-flex;
-    margin-top: 0.5rem;
-    justify-content: center;
-  }
-
-  .site-header__link {
-    padding: 0.5rem 0;
   }
 }
 </style>

@@ -19,15 +19,41 @@
 
   body {
     font-family: var(--font-body);
-    color: var(--color-text);
+    font-size: 1rem;
+    font-weight: 400;
+    line-height: 1.75;
+    color: var(--color-text-secondary);
     background-color: var(--color-bg);
-    line-height: 1.6;
     min-height: 100dvh;
   }
 
-  h1, h2, h3, h4, h5, h6 {
+  h1 {
+    font-family: var(--font-heading);
+    font-size: clamp(3rem, 8vw, 6rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+    color: var(--color-text-primary);
+  }
+
+  h2 {
+    font-family: var(--font-heading);
+    font-size: clamp(1.75rem, 4vw, 3rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    color: var(--color-text-primary);
+  }
+
+  h3, h4, h5, h6 {
     font-family: var(--font-heading);
     line-height: 1.2;
+    color: var(--color-text-primary);
+  }
+
+  ::selection {
+    background: var(--color-primary);
+    color: #09090b;
   }
 
   a {
@@ -37,7 +63,7 @@
   }
 
   a:hover {
-    color: var(--color-secondary);
+    color: var(--color-primary-hover);
   }
 
   img {
@@ -52,14 +78,12 @@
 }
 
 /* ─── Focus indicator system ─────────────────────────────────────────────── */
-/* Light background: dark dashed outline */
 .focus-ring:focus-visible,
 :focus-visible {
   outline: 3px dashed var(--color-primary);
   outline-offset: 2px;
 }
 
-/* Dark background: light dashed outline — use on hero, stats, pricing highlighted, footer */
 .focus-ring-light:focus-visible {
   outline: 3px dashed rgba(255, 255, 255, 0.8);
   outline-offset: 2px;
@@ -71,24 +95,28 @@
   }
 }
 
-/* Page layout — not in a layer so it acts as structural scaffolding */
-.page {
-  /* No max-width or padding here — let sections go full-bleed.
-     Individual content blocks set their own max-w and px. */
+/* ─── Scroll reveal ─────────────────────────────────────────────────────── */
+.reveal-hidden {
+  opacity: 0;
+  transform: translateY(24px);
 }
 
+.reveal-visible {
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+
+/* ─── Page layout ────────────────────────────────────────────────────────── */
 .page > h1 {
   max-width: 1200px;
   margin: 0 auto;
   padding: 0 1.5rem;
-  font-size: 2.25rem;
-  font-weight: 700;
   margin-bottom: 1.5rem;
-  color: var(--color-text);
   text-align: center;
 }
 
-/* Legal content (v-html injected) */
+/* ─── Legal content (v-html injected) ────────────────────────────────────── */
 .legal-content {
   max-width: 48rem;
   margin: 0 auto;
@@ -105,7 +133,7 @@
   font-size: 1.5rem;
   font-weight: 600;
   margin: 1.75rem 0 0.75rem;
-  color: var(--color-text);
+  color: var(--color-text-primary);
 }
 
 .legal-content h3 {
@@ -146,7 +174,7 @@
   text-decoration: underline;
 }
 
-/* ─── Portable text used in sections (pricing CTA, text content, project write-ups) ─── */
+/* ─── Portable text ──────────────────────────────────────────────────────── */
 .prose-cta ul,
 .prose-cta ol {
   margin: 0.5rem 0 1rem 1.5rem;

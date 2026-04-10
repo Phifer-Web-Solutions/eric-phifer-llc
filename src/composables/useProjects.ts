@@ -1,38 +1,40 @@
-import { ref, onMounted, type Ref } from 'vue'
+import { ref, onMounted } from 'vue'
+import { sanityClient } from '@/lib/sanity'
 
-const projectId = import.meta.env.VITE_SANITY_PROJECT_ID
-const dataset = import.meta.env.VITE_SANITY_DATASET || 'production'
+export interface Project {
+  _id: string
+  name: string
+  slug: { current: string }
+  category: string
+  filter: string
+  role: string
+  collaborator?: string
+  description: string
+  stack: string[]
+  url?: string
+  image?: { asset: { _ref: string; url: string }; crop?: Record<string, number>; hotspot?: Record<string, number> }
+  featured: boolean
+  comingSoon: boolean
+  order: number
+}
 
-/**
- * Fetches published projects of a given Sanity document type.
- * Sorted by featured first, then newest.
- */
-export function useProjects(documentType: string): {
-  projects: Ref<any[]>
-  loading: Ref<boolean>
-  error: Ref<string | null>
-} {
-  const projects = ref<any[]>([])
+const QUERY = `*[_type == "project"] | order(order asc) {
+  _id, name, slug, category, filter, role, collaborator, description,
+  stack, url, featured, comingSoon, order,
+  image { ..., asset-> { _id, url } }
+}`
+
+export function useProjects() {
+  const projects = ref<Project[]>([])
   const loading = ref(true)
   const error = ref<string | null>(null)
 
   onMounted(async () => {
-    if (!projectId) {
-      loading.value = false
-      return
-    }
     try {
-      const query = encodeURIComponent(
-        `*[_type == "${documentType}" && !(_id in path("drafts.**"))] | order(coalesce(featured, false) desc, _createdAt desc) { title, "slug": slug.current, category, description, image, imageAlt, logo, featured }`
-      )
-      const res = await fetch(
-        `https://${projectId}.apicdn.sanity.io/v2024-01-01/data/query/${dataset}?query=${query}`
-      )
-      if (!res.ok) throw new Error(`Failed to fetch projects: ${res.status}`)
-      const json = await res.json()
-      projects.value = json.result || []
+      projects.value = await sanityClient.fetch<Project[]>(QUERY)
     } catch (e) {
-      error.value = e instanceof Error ? e.message : 'Failed to load projects.'
+      error.value = 'Failed to load projects'
+      console.error(e)
     } finally {
       loading.value = false
     }

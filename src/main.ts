@@ -13,6 +13,10 @@ app.use(pinia);
 app.use(router);
 app.use(head);
 
+if (!import.meta.env.VITE_SANITY_PROJECT_ID) {
+  console.warn('[Sanity] VITE_SANITY_PROJECT_ID is not set. Projects will not load. Check your .env file.');
+}
+
 app.mount('#app');
 
 // Allow Space key to activate links (a tags) for keyboard accessibility.
