@@ -1,35 +1,105 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { nextTick, onMounted, ref } from 'vue';
 
-const formEndpoint = import.meta.env.VITE_FORMSPREE_ENDPOINT as string | undefined;
+// Same guarded endpoint as the PWS site (netlify/functions/send-message.ts):
+// a signed token from GET, a honeypot, sender/pitch checks, optional Turnstile.
+const ENDPOINT = '/api/send-message';
 
 const name = ref('');
 const email = ref('');
 const message = ref('');
+const website = ref(''); // honeypot
 const status = ref<'idle' | 'sending' | 'sent' | 'error'>('idle');
+const errorText = ref('');
+const errorEl = ref<HTMLElement | null>(null);
+let token: string | null = null;
+
+declare global {
+  interface Window {
+    turnstile?: {
+      render: (el: HTMLElement, opts: Record<string, unknown>) => string;
+      reset: (id: string) => void;
+    };
+  }
+}
+const turnstileEl = ref<HTMLElement | null>(null);
+let turnstileWidget: string | null = null;
+let turnstileResponse = '';
+
+function loadTurnstile(): Promise<NonNullable<Window['turnstile']>> {
+  if (window.turnstile) return Promise.resolve(window.turnstile);
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    script.async = true;
+    script.onload = () => (window.turnstile ? resolve(window.turnstile) : reject(new Error('no turnstile')));
+    script.onerror = reject;
+    document.head.appendChild(script);
+  });
+}
+
+async function setupTurnstile(siteKey?: string | null) {
+  if (!siteKey || turnstileWidget !== null || !turnstileEl.value) return;
+  try {
+    const turnstile = await loadTurnstile();
+    turnstileWidget = turnstile.render(turnstileEl.value, {
+      sitekey: siteKey,
+      appearance: 'interaction-only',
+      callback: (t: string) => { turnstileResponse = t; },
+      'expired-callback': () => { turnstileResponse = ''; },
+    });
+  } catch {
+    /* blocked or offline: the server reports it if it's required */
+  }
+}
+
+async function fetchToken() {
+  try {
+    const res = await fetch(ENDPOINT, { cache: 'no-store' });
+    const data = res.ok ? await res.json() : {};
+    token = data.token ?? null;
+    await setupTurnstile(data.turnstileSiteKey);
+  } catch {
+    token = null;
+  }
+}
+
+onMounted(fetchToken);
+
+async function showError(text: string) {
+  errorText.value = text;
+  status.value = 'error';
+  await nextTick();
+  errorEl.value?.focus();
+}
 
 async function onSubmit() {
-  if (!formEndpoint) {
-    status.value = 'error';
-    return;
-  }
   status.value = 'sending';
+  errorText.value = '';
   try {
-    const res = await fetch(formEndpoint, {
+    const res = await fetch(ENDPOINT, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ name: name.value, email: email.value, message: message.value }),
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: name.value,
+        email: email.value,
+        message: message.value,
+        website: website.value,
+        token,
+        turnstile: turnstileResponse,
+      }),
     });
-    if (res.ok) {
-      status.value = 'sent';
-      name.value = '';
-      email.value = '';
-      message.value = '';
-    } else {
-      status.value = 'error';
-    }
-  } catch {
-    status.value = 'error';
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 429) throw new Error('Too many attempts. Please wait a minute and try again.');
+    if (!res.ok) throw new Error(data.error || 'Something went wrong. Try emailing directly instead.');
+    status.value = 'sent';
+    name.value = '';
+    email.value = '';
+    message.value = '';
+  } catch (err) {
+    void fetchToken();
+    if (turnstileWidget !== null) { window.turnstile?.reset(turnstileWidget); turnstileResponse = ''; }
+    await showError(err instanceof Error ? err.message : 'Something went wrong. Try emailing directly instead.');
   }
 }
 </script>
@@ -42,8 +112,8 @@ async function onSubmit() {
         No intake form, no qualifying questions.
         If you want to talk about a project, send an email.
       </p>
-      <a href="mailto:eric@ericphiferllc.com" class="contact-email">
-        eric@ericphiferllc.com
+      <a href="mailto:eric@ericphifer.tech" class="contact-email">
+        eric@ericphifer.tech
       </a>
     </section>
 
@@ -61,11 +131,17 @@ async function onSubmit() {
           <label for="message">Message</label>
           <textarea id="message" v-model="message" rows="6" required></textarea>
         </div>
+        <!-- Honeypot: hidden from people and screen readers; bots fill it in -->
+        <div class="contact-form__hp" aria-hidden="true">
+          <label for="website">Website</label>
+          <input id="website" v-model="website" type="text" name="website" tabindex="-1" autocomplete="off" />
+        </div>
+        <div ref="turnstileEl"></div>
         <button type="submit" class="contact-form__submit" :disabled="status === 'sending'">
           {{ status === 'sending' ? 'Sending…' : 'Send' }}
         </button>
-        <p v-if="status === 'error'" class="contact-form__error">
-          Something went wrong. Try emailing directly instead.
+        <p v-if="status === 'error'" ref="errorEl" class="contact-form__error" role="alert" tabindex="-1">
+          {{ errorText }}
         </p>
       </form>
 
@@ -81,6 +157,14 @@ async function onSubmit() {
 </template>
 
 <style scoped>
+.contact-form__hp {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
 .page--contact {
   min-height: 100dvh;
 }
