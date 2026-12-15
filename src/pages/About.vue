@@ -133,9 +133,10 @@ onMounted(() => {
           your site still works and your next developer can pick it up.
         </p>
         <p>
-          Maintenance is built into every build, not added after. Monthly
-          updates, dependency management, uptime monitoring, and content
-          support are part of the deal — not an upsell.
+          Maintenance is built into every build, not added after. Managed
+          hosting and domain, security monitoring and updates, bug fixes from
+          the original build, and direct support from me are part of the
+          deal — not an upsell.
         </p>
       </div>
     </section>
